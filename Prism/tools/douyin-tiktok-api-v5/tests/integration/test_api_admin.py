@@ -863,7 +863,7 @@ async def test_an_invalid_value_is_refused_before_it_is_stored(client: Any) -> N
 # --------------------------------------------------------------------------
 
 #: SYNTHETIC credentials, generated for these tests.
-TELEGRAM_TOKEN = "7654321:AAFsyntheticBotTokenForTests00000000"
+TELEGRAM_TOKEN = "synthetic-telegram-token-initial"
 DINGTALK_SECRET = "SECsynthetic0123456789abcdefghij"
 SMTP_PASSWORD = "synthetic-smtp-password"
 DINGTALK_URL = "https://oapi.dingtalk.com/robot/send?access_token=syntheticaccesstoken"
@@ -994,12 +994,12 @@ async def test_a_changed_credential_replaces_the_stored_one(client: Any) -> None
     await put_channels(client, channels())
 
     edited = await read_channels(client)
-    edited[0]["token"] = "1234567:AAFreplacementBotToken0000000000000"
+    edited[0]["token"] = "synthetic-telegram-token-replacement"
     edited[2]["password"] = "a-new-password"
     assert (await put_channels(client, edited)).status_code == 200
 
     stored = await stored_channels()
-    assert stored[0]["token"] == "1234567:AAFreplacementBotToken0000000000000"
+    assert stored[0]["token"] == "synthetic-telegram-token-replacement"
     assert stored[2]["password"] == "a-new-password"
     # The one field that was left masked is still the original.
     assert stored[1]["secret"] == DINGTALK_SECRET
