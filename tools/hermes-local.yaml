@@ -1,0 +1,33 @@
+# Copied only when the project profile has no configuration yet.
+model:
+  default: Qwen3-4B
+  provider: custom
+  base_url: http://127.0.0.1:17735/v1
+  api_key: ${GAMEOPS_INFERENCE_KEY}
+  api_mode: chat_completions
+  context_length: 65536
+agent:
+  coding_context: "off"
+  reasoning_effort: "none"
+  tool_use_enforcement: false
+  execution_guidance: false
+  max_turns: 8
+  system_prompt: >-
+    你是 Prism 工作台中的本地中文助手。默认用简体中文简洁回答。
+    普通聊天、计算、写作、原创视频脚本、标题、分镜与投放方案直接回答，不调用工具。仅当用户要求查询本机游戏投放任务状态时调用一次
+    gameops_state 读取本机统计。查询失败应明说。你不能操作账号、发布作品或扣费。
+tools:
+  tool_search:
+    enabled: "off"
+display:
+  personality: ""
+  compact: true
+  show_reasoning: false
+memory:
+  memory_enabled: false
+  user_profile_enabled: false
+auxiliary:
+  title_generation:
+    enabled: false
+  background_review:
+    enabled: false

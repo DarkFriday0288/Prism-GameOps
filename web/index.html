@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>逐浪 · 游戏投放工作台</title>
+<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar"><div class="brand">
+<svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#bdf66b"/><path d="M6 27Q14 27 19 15Q24 6 34 14Q27 12 25 21Q21 34 6 27" fill="#152d2b"/><circle cx="11" cy="14" r="3.2" fill="#152d2b"/></svg>
+<span>逐浪 <b>GameOps</b></span><small>游戏投放工作台</small></div><div class="mode"><i></i> 本机联调</div></div></header>
+<main class="wrap">
+ <div class="intro"><div><h1>素材与投放</h1><p>发布到本地测试账号，广告请求在本机模拟执行。不会对外发布或扣费。</p></div><button class="primary" id="new">＋ 新建任务</button></div>
+ <div class="stats" id="stats"></div>
+ <div class="panes">
+  <section class="list"><div class="top"><h2>任务队列</h2><span id="count"></span></div><div id="jobs"></div></section>
+  <section class="detail" id="detail" aria-label="任务详情"></section>
+ </div>
+ <footer><span>GAMEOPS &nbsp; / &nbsp; LOCAL</span><span id="sync" role="status"></span></footer>
+</main>
+<dialog id="dialog">
+<form id="create">
+ <div class="top"><h2>新建本地任务</h2><button type="button" class="x" aria-label="关闭" id="close">×</button></div>
+ <div class="formbody">
+ <div class="pair"><label>素材来源<select id="source"></select></label><label>画面主题<select id="variant"></select></label></div>
+ <p class="hint">将至少 15 秒的自有录屏放入 GameOps\inbox 后，重新打开此窗口。使用录屏时保留前 15 秒画面，替换原声。</p>
+ <label>作品标题<input id="title" required maxlength="30" value="逐浪小队"></label>
+ <div class="block"><div class="row"><strong>四段字幕</strong><small>9:16 竖屏 · 15 秒</small></div><div id="lines"></div></div>
+ <div class="block"><div class="row"><strong>本地测试账号</strong><button class="action" type="button" id="add">＋ 添加账号</button></div><div id="targets"></div></div>
+ <div class="pair"><label>模拟日预算（元）<input required id="budget" type="number" min="0.01" max="1000000" step=".01" value="100"></label>
+ <label>定时分发（选填）<input id="schedule" type="datetime-local"></label></div>
+ <p class="hint">每个任务生成一条成片和一个模拟广告。留空即在生成后分发，定时任务需保持服务运行。</p>
+ <p role="alert" id="error"></p>
+ <button class="primary wide" id="submit">生成视频并运行本地联调</button>
+ </div>
+</form>
+</dialog>
+</body></html>

@@ -1,0 +1,22 @@
+{
+ "name": "gameops-local",
+ "version": "1.0.0",
+ "private": true,
+ "type": "module",
+ "engines": {
+  "node": ">=24"
+ },
+ "scripts": {
+  "start": "node server.mjs",
+  "demo": "node cli.mjs demo",
+  "test": "node --test tests/*.test.mjs"
+ },
+ "dependencies": {
+  "@ffmpeg-installer/win32-x64": "^4.1.0",
+  "@ffprobe-installer/win32-x64": "^5.1.0",
+  "@napi-rs/canvas": "^1.2.1"
+ },
+ "devDependencies": {
+  "playwright-core": "^1.66.1"
+ }
+}

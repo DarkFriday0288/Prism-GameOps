@@ -1,0 +1,303 @@
+# Temporary files
+/desktop-electron/silently
+/prism_backend/videoFile/covers/library_*.json
+temp/
+temp_*.txt
+temp_*.py
+temp_*.bat
+temp_flowith_extracted/
+nul
+*/nul
+_nul
+*/_nul
+
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+syn-env/
+synenv/*
+magentic_env/
+env/
+venv/
+.venv/
+ENV/
+.venv_test/
+.venv_pw/
+.pytest_cache/
+.pytest_tmp/
+pytest-of-*/
+
+# Tests and scratch (repo root)
+/test_*.py
+/check_*.py
+/debug_*.py
+/scripts/test_*.py
+/QRCODE_*.md
+/TEST_*.md
+/docs/archived/
+test_*.json
+template_dirs
+# Node / frontend
+node_modules/
+syn_frontend_react/.next/
+syn_frontend_react/out/
+syn_frontend_react/.env.local
+
+# IDE
+.vscode/
+.idea/
+.claude/
+.codex-tmp/
+.agent/
+.codex/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs / runtime data
+*.log
+/logs/
+logs/*
+.env
+*.sqlite
+*.sqlite3
+*.db
+# SQLite WAL/SHM 运行时附属文件（*.db 前缀规则匹配不到）
+*.db-wal
+*.db-shm
+dump.rdb
+*.rdb
+
+# 本地数据库目录（含账号 Cookie 数据，绝不入库）
+/db/
+/prism_backend/db/*.db-wal
+/prism_backend/db/*.db-shm
+
+# Media
+*.mp4
+*.avi
+*.mov
+
+# Uploads
+upload/
+
+# Backend runtime artifacts
+/prism_components/*
+!/prism_components/.gitkeep
+syn_backend/logs/*
+syn_backend/videoFile/*
+syn_backend/cookiesFile/*.json
+syn_backend/fastapi_app/cache/
+syn_backend/.deps_installed
+syn_backend/.copilot-profiles/
+syn_backend/data/ip_pool.json
+syn_backend/data/account_stats.json
+syn_backend/data/campaigns.json
+syn_backend/data/published_works.json
+syn_backend/db/frontend_accounts_snapshot.json
+syn_backend/uploader/**/qrcode.png
+syn_backend/Redis/
+
+# Root config runtime artifacts
+config/cookiesFile/*.json
+config/browser_profiles/
+
+# Cookie runtime data (do not commit)
+prism_backend/cookiesFile/
+# config/conf.py
+syn_backend/config/hermes_agent.toml
+
+# Playwright / browser downloads
+/.playwright-browsers*/
+/.chrome-for-testing*/
+/.tmp-*
+/.tmp-channels-debug/
+/.tmp-hibbiki/
+tmp/
+browsers/.links/
+browsers/chromium/hibbiki-*/
+browsers/chromium_headless_shell-*/
+browsers/ffmpeg-*/
+browsers/firefox-*/
+browsers/winldd-*/
+browsers/chromium/chromium_headless_shell-1161/*
+browsers/chromium/chromium-1161/*
+browsers/chromium/ffmpeg-1011/*
+browsers/chromium/winldd-1007/*
+browsers/firefox/firefox-1495/*
+browsers/firefox/winldd-1007/*
+
+# Build / packaging output
+dist/
+/dist/
+dist-out/
+build_output/
+scripts/packaging/*
+!scripts/packaging/provision/
+!scripts/packaging/provision/**/*.py
+!scripts/packaging/provision/**/*.json
+!scripts/packaging/provision/**/*.txt
+!scripts/packaging/provision/**/*.md
+!scripts/packaging/provision/**/*.yaml
+scripts/packaging/provision/micromamba/*
+scripts/packaging/provision/.mamba/
+!scripts/packaging/build-package.bat
+!scripts/packaging/prepare_runtime.py
+!scripts/packaging/build-version.json
+!scripts/packaging/build_exclude.txt
+!scripts/packaging/build_services.ps1
+!scripts/packaging/install_hibbiki_chromium.ps1
+!scripts/packaging/backend_service.py
+!scripts/packaging/celery_worker_service.py
+!scripts/packaging/playwright_worker_service.py
+
+# Desktop Electron build artifacts
+desktop-electron/dist*/
+desktop-electron/out/
+desktop-electron/build/*
+!desktop-electron/build/icon.ico
+!desktop-electron/build/installer.nsh
+desktop-electron/.cache/
+# PM2 控制器生态与 pm2 运行时锁文件（构建时用 CI npm ci 安装 node_modules）
+desktop-electron/resources/*
+!desktop-electron/resources/pm2/
+desktop-electron/resources/pm2/*
+!desktop-electron/resources/pm2/pm2_controller.js
+!desktop-electron/resources/pm2/ecosystem.desktop.config.js
+!desktop-electron/resources/package.json
+!desktop-electron/resources/package-lock.json
+desktop-electron/syn_backend/
+desktop-electron/dump.rdb
+
+# npm cache (repo root)
+/.cache/
+
+# Installer artifacts
+*.exe
+*.dmg
+*.AppImage
+*.deb
+*.rpm
+
+# Sensitive files（accountData）
+syn_backend/browser_profiles/*
+syn_backend/cookiesFile/*
+syn_backend/fingerprints/*
+
+# Local analytics / crawler runtime outputs
+data/analytics/
+data/crawler_output/
+data/videos/
+tmp-runtime-data/
+/tmp-runtime-data/
+# Runtime data backups written by maintenance scripts (test_clear_video_data.py)
+prism_backend/backups/
+/runtime-data/
+# Deploy toolbar/one-click portables (downloaded at deploy time, not committed)
+/.tools/
+/.deployenv/
+/deploy/webui/*.log
+/docker-data/
+/gcm-diagnose.log
+tools/hermes-home/
+/tools/hermes-agent/
+tools/hermes-webui/
+# 外部项目 clone（构建时拉取，不入库）
+tools/deepseek-harness/
+
+# 项目内 Hermes 运行时配置（含 API key，不入库）
+prism_backend/config/hermes_agent.toml
+# 项目内 LLM 配置（含 API key，不入库）
+prism_backend/config/llm_config.toml
+
+LaunchScript/python-3.11.9-embed-amd64.zip
+
+# Hermes runtime venv (created by scripts/hermes/setup_local_hermes.py)
+/prismenv/
+/prismenv.venv.bak*/
+/scripts/packaging/provision/micromamba/
+/scripts/packaging/provision/.mamba/
+
+# Patchright/Playwright downloaded browser & CLI runtime state
+/.playwright-cli/
+/browsers/chromium-*/
+
+# Runtime outputs & reverse-api artifacts
+/output/
+/prism_backend/reverse_api/artifacts/
+/prism_backend/reverse_api/signing/.baseline-run/
+
+# Prism backend runtime data (Proxy Manager / browser profiles)
+/prism_backend/data/ip_pool.json
+/prism_backend/browser_profiles/
+/prism_backend/data/browser_profiles/
+/prism_backend/db/frontend_accounts_snapshot.json
+
+# Python build metadata
+*.egg-info/
+
+# Local npm cache used when ~/.npm is unwritable
+.npm-cache-tmp/
+prism_backend/videoFile/covers/first_frame_3.png
+
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+prism_backend/logs/douyin_preview_screenshot.png
+
+# 本地/业务敏感数据（账号指针、Cookie、运行时日志、抓取诊断脚本，不入库）
+/prism_backend/fingerprints/
+/prism_backend/logs/
+/prism_backend/_edu_obs/
+
+#鐖櫕鐧诲綍鎬侀厤缃?cookie/ttwid,杩愯鏃跺啓鍏?涓嶅叆搴?
+prism_backend/douyin_tiktok_api/crawlers/**/config.yaml
+_scan.sh
+_sub.sh
+_precise.sh
+
+# Local deployment audits and integration patches
+/docs/audit/*.patch
+
+# Local-only client adapters and source assets
+private-brand-adapters/
+*.brand.local.json
+
+# Independently loaded skills stay outside the application source
+/docs/hermes-skills/social-asset-studio/
+
+# Local cleanup archive (recoverable cache files)
+/.cleanup-archive/
+
+# Machine-specific local agent MCP endpoints (do not commit absolute paths)
+/.codex/config.toml
+/.mcp.json
+
+# Nested duplicate backend dir (accidental) 鈥?contains live Douyin browser credentials
+/prism_backend/prism_backend/
+
+# ProkBot bridge runtime config holds Feishu app secrets + device tokens (never commit)
+
+# ProkBot bridge runtime state（群聊会话记录、去重游标、进程号、群内转发媒体）
+# 这些是运行期数据：含飞书 chat_id / message_id / 同事发言原文与群内图片，不是代码。
+
+
+# Windows 鏂囦欢澶瑰浘鏍囬厤缃紙璧勬簮绠＄悊鍣ㄧ敓鎴愶級
+desktop.ini
+# ProkBot bridge 本地诊断与运行时同步状态
+# ProkBot bridge 独立 Gitee 仓 (https://gitee.com/laihiujin/ProkBot)，留在本地 tools/ 下但不进 GitHub 主仓
+/tools/prokbot-bridge/
+# 本地一次性诊断脚本（里面会带真实手机号 / cookie 片段，不进仓库）
+/prism_backend/scripts/_*
+# 运行时临时目录
+/prism_backend/tmp*/

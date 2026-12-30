@@ -1,0 +1,65 @@
+'use client'
+
+import React, { useState, Suspense } from "react"
+import { usePathname } from "next/navigation"
+import { HermesEmbeddedHost } from "@/components/hermes/hermes-embedded-host"
+import { PersonaEmbeddedHost } from "@/components/persona/persona-embedded-host"
+import { SidebarNew } from "@/components/layout/sidebar-new"
+import { NavbarNew } from "@/components/layout/navbar-new"
+import { Sheet, SheetContent } from "@/components/ui/sheet"
+import { PublishOtpDialog } from "@/components/publish/publish-otp-dialog"
+import { BrowserPanel } from "@/components/layout/browser-panel"
+import { useSidebarCollapsed } from "@/hooks/use-sidebar-collapsed"
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const { collapsed, setCollapsed: toggleSidebar } = useSidebarCollapsed()
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const pathname = usePathname()
+  const hermesActive = pathname === "/ai-agent"
+  const personaActive = pathname === "/persona"
+  const embeddedActive = hermesActive || personaActive
+
+  return (
+    <div className="relative flex h-screen w-screen overflow-hidden bg-background text-foreground selection:bg-black selection:text-foreground md:min-h-screen md:w-full">
+      <PublishOtpDialog />
+      {process.env.NEXT_PUBLIC_PRISM_LOCAL_STUDIO !== "1" && <BrowserPanel />}
+      {/* Pure black minimal background */}
+      <div className="fixed inset-0 z-0 pointer-events-none bg-black" />
+
+      {/* Desktop sidebar */}
+      <div className="hidden sm:flex relative z-20">
+          <SidebarNew collapsed={collapsed} setCollapsed={toggleSidebar} className="z-20" />
+      </div>
+
+      {/* Mobile sidebar (sheet) */}
+      <div className="sm:hidden">
+        <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+          <SheetContent side="left" className="p-0 border-border">
+            <SidebarNew
+              collapsed={false}
+              setCollapsed={() => { }}
+              showCollapseToggle={false}
+              onNavigate={() => setMobileNavOpen(false)}
+              className="border-r border-border/80"
+            />
+          </SheetContent>
+        </Sheet>
+      </div>
+
+      <div className="relative z-10 flex flex-1 flex-col overflow-hidden min-w-0">
+        <Suspense fallback={<div className="h-16 border-b border-border bg-background/40" />}>
+          <NavbarNew onMenuClick={() => setMobileNavOpen(true)} />
+        </Suspense>
+        <main className="relative flex-1 overflow-y-auto bg-background p-0">
+          <Suspense fallback={null}>
+            <div className={embeddedActive ? "hidden" : "mx-auto w-full animate-in fade-in slide-in-from-bottom-4 duration-700"}>
+              {children}
+            </div>
+          </Suspense>
+          {hermesActive && <HermesEmbeddedHost active />}
+          {personaActive && <PersonaEmbeddedHost active />}
+        </main>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,459 @@
+"use client"
+
+import { useEffect, useMemo, useState } from "react"
+import { useParams, useRouter } from "next/navigation"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { ArrowLeft, CheckCircle2, Clock, Layers, Sparkles, UploadCloud } from "lucide-react"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { addDraftPackage, loadDraft } from "@/lib/matrix-drafts"
+import { PLATFORMS } from "@/app/publish/components/PlatformSelector"
+import { Textarea } from "@/components/ui/textarea"
+import { useToast } from "@/components/ui/use-toast"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { cn } from "@/lib/utils"
+import type { Account, Material } from "@/lib/schemas"
+
+const PLATFORM_OPTIONS = PLATFORMS.map(item => ({ value: item.key, label: item.name }))
+
+type PlatformValue = (typeof PLATFORM_OPTIONS)[number]["value"]
+
+const defaultTimePoints = ["10:00", "14:00", "20:00"]
+
+export default function CampaignPackageBuilderPage() {
+  const params = useParams()
+  const router = useRouter()
+  const { toast } = useToast()
+  const planId = params.id as string
+
+  const [packageName, setPackageName] = useState("")
+  const [selectedPlatform, setSelectedPlatform] = useState<PlatformValue>("douyin")
+  const [selectedAccounts, setSelectedAccounts] = useState<string[]>([])
+  const [selectedMaterials, setSelectedMaterials] = useState<string[]>([])
+  const [dispatchMode, setDispatchMode] = useState<"random" | "fixed">("random")
+  const [timePoints, setTimePoints] = useState<string[]>(defaultTimePoints)
+  const [scheduleMode, setScheduleMode] = useState<"immediate" | "daily">("daily")
+  const [perAccountPerDay, setPerAccountPerDay] = useState(1)
+  const queryClient = useQueryClient()
+  const [note, setNote] = useState("")
+  const [saving, setSaving] = useState(false)
+
+  const planQuery = useQuery({
+    queryKey: ["matrix-drafts", Number(planId)],
+    queryFn: () => loadDraft(planId),
+    retry: false,
+  })
+
+  const accountsQuery = useQuery({
+    queryKey: ["draft-package-accounts"],
+    queryFn: async () => {
+      const res = await fetch("/api/accounts?limit=1000", { cache: "no-store" })
+      const payload = await res.json()
+      if (!res.ok || !Array.isArray(payload?.data)) throw new Error("读取账号失败")
+      return payload.data as Account[]
+    },
+  })
+  const materialsQuery = useQuery({
+    queryKey: ["draft-package-materials"],
+    queryFn: async () => {
+      const res = await fetch("/api/materials", { cache: "no-store" })
+      const payload = await res.json()
+      const list = payload?.data?.data ?? payload?.data
+      if (!res.ok || !Array.isArray(list)) throw new Error("读取素材失败")
+      return list as Material[]
+    },
+  })
+
+  const plan = planQuery.data
+  const accounts = accountsQuery.data
+  const materials = materialsQuery.data
+  const planPlatforms = useMemo(() => PLATFORM_OPTIONS.map(option => option.value)
+    .filter(key => plan?.platforms.includes(key)), [plan])
+
+  useEffect(() => {
+    if (planPlatforms.length > 0) {
+      setSelectedPlatform(planPlatforms[0])
+    }
+    if (plan?.name) {
+      setPackageName(`${plan.name} - 任务包`)
+    }
+  }, [plan, planPlatforms])
+
+  const filteredAccounts = useMemo(
+    () => (accounts ?? []).filter((acc) => acc.platform === selectedPlatform),
+    [accounts, selectedPlatform]
+  )
+
+  const pendingMaterials = useMemo(
+    () => (materials ?? []).filter((m) => m.status === "pending" && m.type !== "image"),
+    [materials]
+  )
+
+  const toggleAccount = (id: string) => {
+    setSelectedAccounts((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]))
+  }
+
+  const toggleMaterial = (id: string) => {
+    setSelectedMaterials((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]))
+  }
+
+  const handleAddTimePoint = () => {
+    const last = timePoints[timePoints.length - 1] || "10:00"
+    setTimePoints((prev) => [...prev, last])
+  }
+
+  const handleChangeTimePoint = (index: number, value: string) => {
+    setTimePoints((prev) => prev.map((item, idx) => (idx === index ? value : item)))
+  }
+
+  const failed = [planQuery, accountsQuery, materialsQuery].find(query => query.isError)
+  if (failed) return <div className="space-x-3 p-4" role="alert">
+    {failed.error?.message || "加载失败"}
+    <Button variant="outline" onClick={() => failed.refetch()}>重试</Button>
+    <Button variant="outline" onClick={() => router.push("/campaigns#matrix-drafts")}>返回草稿列表</Button>
+  </div>
+  if (!plan || !accounts || !materials) return <p className="p-4">读取任务包选项中…</p>
+
+  const handleSubmit = async () => {
+    if (!selectedAccounts.length || !selectedMaterials.length) {
+      toast({ variant: "destructive", title: "请选择账号与素材" })
+      return
+    }
+    if (!planPlatforms.includes(selectedPlatform) || selectedAccounts.some(id => !filteredAccounts.some(a => a.id === id))
+      || selectedMaterials.some(id => !pendingMaterials.some(item => String(item.id) === id))) {
+      toast({ variant: "destructive", title: "账号或素材已变更，请重新选择" })
+      return
+    }
+    if (scheduleMode === "daily" && timePoints.some(point => !point)) {
+      toast({ variant: "destructive", title: "请补全时间点" })
+      return
+    }
+    setSaving(true)
+    try {
+      const payload = {
+        plan_id: Number(planId),
+        name: packageName || "任务包",
+        platform: selectedPlatform,
+        account_ids: selectedAccounts,
+        material_ids: selectedMaterials,
+        dispatch_mode: dispatchMode,
+        time_strategy: {
+          mode: scheduleMode === "immediate" ? "once" : "date_range",
+          note,
+          start_date: plan.start_date,
+          end_date: plan.end_date,
+          time_points: scheduleMode === "daily" ? timePoints : [],
+          per_account_per_day: perAccountPerDay,
+        },
+      }
+
+      const result = await addDraftPackage(payload)
+      queryClient.invalidateQueries({ queryKey: ["matrix-drafts"] })
+      toast({ title: `任务包 #${result.package_id} 已保存`, description: "已添加到草稿，未生成发布任务" })
+      router.push("/campaigns#matrix-drafts")
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "操作失败",
+        description: error instanceof Error ? error.message : "未知错误",
+      })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-3">
+        <Button variant="ghost" size="icon" className="rounded-xl" onClick={() => router.back()}>
+          <ArrowLeft className="h-5 w-5" />
+        </Button>
+        <div className="flex-1">
+          <h1 className="text-3xl font-semibold">构建任务包</h1>
+          <p className="text-sm text-muted-foreground">保存素材和账号选择，之后可载入矩阵编辑器</p>
+        </div>
+        <div className="flex gap-2">
+
+          <Button variant="outline" className="rounded-xl" onClick={() => router.push("/publish/matrix")}>
+            <UploadCloud className="mr-2 h-4 w-4" />
+            发布中心
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2 border-border/70 bg-black">
+          <CardHeader>
+            <CardTitle>基础信息</CardTitle>
+            <CardDescription>确认计划与任务包信息，便于追踪与复用</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <Label>关联计划</Label>
+                <div className="mt-2 rounded-xl border border-border/70 bg-black p-3">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-primary" />
+                    <span className="font-medium">{plan?.name || `计划 #${planId}`}</span>
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground line-clamp-2">{plan?.remark || "未添加备注"}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {planPlatforms.map((p) => (
+                      <Badge key={p} variant="secondary" className="rounded-xl text-xs">
+                        {PLATFORM_OPTIONS.find((item) => item.value === p)?.label || p}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>任务包名称</Label>
+                <Input
+                  value={packageName}
+                  onChange={(e) => setPackageName(e.target.value)}
+                  placeholder="例如：11月矩阵-日更任务包"
+                  className="rounded-xl"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>执行备注</Label>
+              <Textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="说明时间策略、选材理由等（可选）"
+                className="min-h-[90px] rounded-xl"
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/70 bg-black">
+          <CardHeader>
+            <CardTitle>发布策略</CardTitle>
+            <CardDescription>控制分发模式与定时配置</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label>分发模式</Label>
+              <div className="grid grid-cols-2 gap-2">
+                {["random", "fixed"].map((mode) => (
+                  <Button
+                    key={mode}
+                    variant={dispatchMode === mode ? "secondary" : "outline"}
+                    className="rounded-xl"
+                    onClick={() => setDispatchMode(mode as "random" | "fixed")}
+                  >
+                    {mode === "random" ? "随机分配" : "固定顺序"}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>时间策略</Label>
+              <div className="flex gap-2">
+                <Button
+                  variant={scheduleMode === "immediate" ? "secondary" : "outline"}
+                  className="rounded-xl flex-1"
+                  onClick={() => setScheduleMode("immediate")}
+                >
+                  立即执行
+                </Button>
+                <Button
+                  variant={scheduleMode === "daily" ? "secondary" : "outline"}
+                  className="rounded-xl flex-1"
+                  onClick={() => setScheduleMode("daily")}
+                >
+                  每日定时
+                </Button>
+              </div>
+              {scheduleMode === "daily" && (
+                <div className="space-y-2 rounded-xl border border-border/70 bg-black p-3">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm text-foreground/80">时间点</Label>
+                    <Button variant="ghost" size="sm" className="rounded-lg" onClick={handleAddTimePoint}>
+                      + 添加
+                    </Button>
+                  </div>
+                  <div className="space-y-2">
+                    {timePoints.map((time, index) => (
+                      <Input
+                        key={`${time}-${index}`}
+                        value={time}
+                        onChange={(e) => handleChangeTimePoint(index, e.target.value)}
+                        placeholder="HH:mm"
+                        className="rounded-lg bg-card/20"
+                      />
+                    ))}
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-sm text-foreground/80">单账号每日条数</Label>
+                    <Input
+                      type="number"
+                      min={1}
+                      value={perAccountPerDay}
+                      onChange={(e) => setPerAccountPerDay(Math.max(1, Number(e.target.value) || 1))}
+                      className="rounded-lg bg-card/20"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+            <p className="text-sm text-muted-foreground">只保存草稿，不会自动排程或发布。提交前请在矩阵编辑器中重新核对时间和平台设置。</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="border-border/70 bg-black lg:col-span-2">
+          <CardHeader className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+            <div>
+              <CardTitle>选择平台与账号</CardTitle>
+              <CardDescription>仅展示当前平台可用账号</CardDescription>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {PLATFORM_OPTIONS.map((option) => (
+                <Button
+                  key={option.value}
+                  variant={selectedPlatform === option.value ? "secondary" : "outline"}
+                  className="rounded-xl"
+                  onClick={() => { setSelectedPlatform(option.value); setSelectedAccounts([]) }}
+                  disabled={!planPlatforms.includes(option.value)}
+                >
+                  {option.label}
+                </Button>
+              ))}
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {filteredAccounts.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-border/70 p-6 text-center text-sm text-muted-foreground">
+                当前平台暂无账号
+              </div>
+            ) : (
+              <ScrollArea className="max-h-[320px]">
+                <div className="grid gap-3 md:grid-cols-2">
+                  {filteredAccounts.map((account) => {
+                    const active = selectedAccounts.includes(account.id)
+                    return (
+                      <button
+                        key={account.id}
+                        onClick={() => toggleAccount(account.id)}
+                        className={cn(
+                          "flex w-full items-center justify-between rounded-xl border p-3 text-left transition",
+                          active
+                            ? "border-primary/50 bg-black"
+                            : "border-border/70 bg-black hover:border-border/80"
+                        )}
+                      >
+                        <div>
+                          <p className="font-medium">{account.name}</p>
+                          <p className="text-xs text-muted-foreground">{account.user_id || account.id}</p>
+                        </div>
+                        <Badge variant={active ? "secondary" : "outline"} className="rounded-lg">
+                          {account.status}
+                        </Badge>
+                      </button>
+                    )
+                  })}
+                </div>
+              </ScrollArea>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/70 bg-black">
+          <CardHeader>
+            <CardTitle>选择素材</CardTitle>
+            <CardDescription>仅显示待发布素材</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {pendingMaterials.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-border/70 p-6 text-center text-sm text-muted-foreground">
+                暂无待发布素材
+              </div>
+            ) : (
+              <ScrollArea className="max-h-[400px]">
+                <div className="space-y-2">
+                  {pendingMaterials.map((material) => {
+                    const active = selectedMaterials.includes(String(material.id))
+                    return (
+                      <button
+                        key={material.id}
+                        onClick={() => toggleMaterial(String(material.id))}
+                        className={cn(
+                          "w-full rounded-xl border p-3 text-left transition",
+                          active
+                            ? "border-primary/50 bg-black"
+                            : "border-border/70 bg-black hover:border-border/80"
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <p className="font-medium">{material.filename}</p>
+                            <p className="text-xs text-muted-foreground">{material.filesize}</p>
+                          </div>
+                          <Badge variant="outline" className="rounded-lg text-xs">
+                            {(material.type as any)?.toUpperCase?.() || 'FILE'}
+                          </Badge>
+                        </div>
+                        {material.note && (
+                          <p className="mt-1 text-xs text-muted-foreground line-clamp-2">{material.note}</p>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+              </ScrollArea>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card className="border-primary/20 bg-black">
+        <CardContent className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between py-5">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 text-primary" />
+              <p className="font-semibold">草稿摘要</p>
+            </div>
+            <p className="text-sm text-foreground/70">
+              {selectedAccounts.length} 个账号 · {selectedMaterials.length} 条素材 ·{" "}
+              {scheduleMode === "immediate" ? "不定时" : `${timePoints.length} 个时间点`}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Button
+              variant="ghost"
+              className="rounded-xl border border-border/70"
+              onClick={() => router.push("/campaigns#matrix-drafts")}
+            >
+              取消
+            </Button>
+            <Button
+              className="rounded-xl"
+              onClick={handleSubmit}
+              disabled={saving || !planPlatforms.length}
+            >
+              {saving ? (
+                <span className="flex items-center gap-2">
+                  <Clock className="h-4 w-4 animate-spin" />
+                  保存中...
+                </span>
+              ) : (
+                <span className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4" />
+                  保存任务包
+                </span>
+              )}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}

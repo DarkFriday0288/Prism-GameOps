@@ -1,0 +1,21 @@
+[
+  {
+    "title": "逐浪小队 · 海上补给挑战",
+    "variant": 0,
+    "lines": ["补给够不够？","向前找三个木箱","装满货舱，驶向港口","下一局换你掌舵"],
+    "targets": [{"platform":"dy","account":"测试号 · 补给"}],
+    "budgetFen": 10000
+  },
+  {
+    "title": "逐浪小队 · 追踪灯塔",
+    "variant": 1,
+    "targets": [{"platform":"ks","account":"测试号 · 暮光"},{"platform":"sph","account":"测试号 · 夜航"}],
+    "budgetFen": 15000
+  },
+  {
+    "title": "逐浪小队 · 穿过珊瑚礁",
+    "variant": 2,
+    "targets": [{"platform":"dy","account":"测试号 · 礁石"}],
+    "budgetFen": 12000
+  }
+]

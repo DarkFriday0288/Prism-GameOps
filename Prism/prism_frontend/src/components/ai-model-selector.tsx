@@ -1,0 +1,185 @@
+import React, { useState, useEffect } from "react"
+import { Button } from "@/components/ui/button"
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import { Badge } from "@/components/ui/badge"
+import { Check, ChevronsUpDown, Zap, Clock } from "lucide-react"
+import { cn } from "@/lib/utils"
+
+interface ModelInfo {
+  id: string
+  name: string
+  provider: string
+  description?: string
+  contextWindow?: number
+  maxTokens?: number
+  speed?: "fast" | "medium" | "slow"
+  costPerMTok?: number
+}
+
+interface AIModelSelectorProps {
+  models: ModelInfo[]
+  selectedModel: string | null
+  onModelSelect: (modelId: string) => Promise<boolean>
+  isLoading?: boolean
+}
+
+export function AIModelSelector({
+  models,
+  selectedModel,
+  onModelSelect,
+  isLoading = false,
+}: AIModelSelectorProps) {
+  const [open, setOpen] = useState(false)
+  const [isProcessing, setIsProcessing] = useState(false)
+
+  const selected = models.find((m) => m.id === selectedModel)
+
+  const providerEmojis = {
+    siliconflow: "🚀",
+    volcanoengine: "🌋",
+    tongyi: "💙",
+  }
+
+  const handleSelectModel = async (modelId: string) => {
+    setIsProcessing(true)
+    try {
+      const success = await onModelSelect(modelId)
+      if (success) {
+        setOpen(false)
+      }
+    } finally {
+      setIsProcessing(false)
+    }
+  }
+
+  const groupedModels = models.reduce(
+    (acc, model) => {
+      const provider = model.provider
+      if (!acc[provider]) {
+        acc[provider] = []
+      }
+      acc[provider].push(model)
+      return acc
+    },
+    {} as Record<string, ModelInfo[]>
+  )
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          className="w-full justify-between bg-black border-border/80 text-foreground hover:bg-accent/50 hover:border-border"
+          disabled={isLoading || isProcessing || models.length === 0}
+        >
+          <div className="flex items-center gap-2 max-w-xs truncate">
+            {selected ? (
+              <>
+                <span className="text-lg">
+                  {providerEmojis[selected.provider as keyof typeof providerEmojis] || "🤖"}
+                </span>
+                <span className="truncate text-sm">{selected.name}</span>
+                {selected.speed === "fast" && (
+                  <Zap className="h-3 w-3 text-white flex-shrink-0" />
+                )}
+              </>
+            ) : (
+              <span className="text-muted-foreground">选择模型...</span>
+            )}
+          </div>
+          <ChevronsUpDown className="ml-2 h-4 w-4 opacity-50 flex-shrink-0" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-full p-0 bg-gradient-to-b from-white to-white border-border/70">
+        <Command className="bg-transparent">
+          <CommandInput
+            placeholder="搜索模型..."
+            className="border-border/70 text-foreground placeholder:text-foreground/40"
+          />
+          <CommandEmpty className="text-muted-foreground p-4">未找到相匹配的模型</CommandEmpty>
+          <CommandList className="max-h-72">
+            {Object.entries(groupedModels).map(([provider, providerModels]) => (
+              <CommandGroup
+                key={provider}
+                heading={
+                  <span className="text-muted-foreground">
+                    {providerEmojis[provider as keyof typeof providerEmojis]} {provider}
+                  </span>
+                }
+                className="text-muted-foreground [&_[cmdk-group-heading]]:text-foreground/40"
+              >
+                {providerModels.map((model) => (
+                  <CommandItem
+                    key={model.id}
+                    value={model.id}
+                    onSelect={() => handleSelectModel(model.id)}
+                    className="aria-selected:bg-black aria-selected:text-foreground text-foreground/70 cursor-pointer hover:bg-accent/50"
+                  >
+                    <div className="flex items-center justify-between w-full gap-2">
+                      <div className="flex items-center gap-2 flex-1">
+                        <Check
+                          className={cn(
+                            "h-4 w-4 flex-shrink-0",
+                            selectedModel === model.id
+                              ? "opacity-100 text-white"
+                              : "opacity-0"
+                          )}
+                        />
+                        <div className="flex-1">
+                          <div className="font-medium text-foreground">{model.name}</div>
+                          {model.description && (
+                            <div className="text-xs text-foreground/40">{model.description}</div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* 模型特征标签 */}
+                      <div className="flex gap-1 flex-shrink-0">
+                        {model.speed && (
+                          <Badge
+                            variant="secondary"
+                            className={cn(
+                              "text-xs",
+                              model.speed === "fast" && "bg-black text-white",
+                              model.speed === "medium" && "bg-black text-white",
+                              model.speed === "slow" && "bg-black text-white"
+                            )}
+                          >
+                            <Clock className="h-3 w-3 mr-1" />
+                            {model.speed}
+                          </Badge>
+                        )}
+                        {model.contextWindow && (
+                          <Badge
+                            variant="secondary"
+                            className="text-xs bg-black text-foreground/70"
+                          >
+                            {model.contextWindow}K
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            ))}
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  )
+}

@@ -1,0 +1,46 @@
+{
+  "inject": [],
+  "isolated": [
+    {
+      "name": "persona",
+      "src": "tools/persona-studio/engine",
+      "pip": "tools/persona-studio/engine",
+      "extras": [
+        "api",
+        "launch",
+        "secure"
+      ],
+      "entrypoints": [
+        "persona"
+      ]
+    },
+    {
+      "name": "hermes",
+      "src": "tools/hermes-agent",
+      "pip": "tools/hermes-agent",
+      "entrypoints": [
+        "hermes"
+      ],
+      "extras": [
+        "web",
+        "pty"
+      ],
+      "runtime_dependencies": [
+        "ruamel.yaml==0.18.16",
+        "mcp==2.3.0",
+        "lark-oapi==1.7.5",
+        "aiohttp==3.14.5"
+      ]
+    }
+  ],
+  "node": [
+    {
+      "name": "deepseek-harness",
+      "src": "tools/deepseek-harness",
+      "port": 3080,
+      "entrypoints": [
+        "deepseek-harness"
+      ]
+    }
+  ]
+}
