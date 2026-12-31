@@ -4,11 +4,11 @@
 
 | 想看到的结果 | 完成哪些步骤 | 入口 |
 | --- | --- | --- |
-| 生成成片、三份本地收件和四步模拟广告回执 | 第 1、2 节 | [GameOps](http://127.0.0.1:17731/) |
+| 生成成片、核对三份本机收件和四步 SDK 请求 | 第 1、2 节 | [GameOps](http://127.0.0.1:17731/) |
 | 在 Prism 中创建任务、入库、核验重复导入 | 继续第 3 节 | [游戏投放工作台](http://127.0.0.1:17733/gameops) |
 | 使用原生任务队列、网关、Persona、Hermes 或转录 | 按需准备第 4 节，再重启 | [工作台运行检查](http://127.0.0.1:17733/gameops) |
 
-**数据边界**　`demo`、`batch` 和 17731 的自动队列使用本机收件箱和内存广告接口，实际花费为零。Prism 还包含用户手动发起的真实发布、广告和飞书操作。首次验证停在预览或草稿阶段，不登录真实账号，不提交发布、广告或在线同步。
+**首次运行只需本机环境。** `demo`、`batch` 和 17731 队列只在本机保存视频、检查收件和校验广告请求，不会发布作品、发起广告投放或写入飞书。需要对外操作时，在 Prism 的独立入口完成授权并核对目标。
 
 ## 1. 准备 Windows 和工作目录
 
@@ -84,18 +84,18 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\build-local-sdk.
 
 脚本优先寻找 `tools\go\bin\go.exe`，其次使用 PATH 上的 `go.exe`。可加 `-GoExecutable` 指定另一个 Go 可执行文件。脚本禁止 Go 联网下载依赖，在 `.cache\sdk` 中编译，成功后将两个程序复制至 `ocean`。已有同名程序会更新，请先确认没有任务在运行。只检查编译时加 `-VerifyOnly`，两个结果留在 `.cache\sdk\bin`。
 
-- `ocean/ocean-local.exe` 用于自动队列的内存模拟及回执验证。
+- `ocean/ocean-local.exe` 在本机检查广告请求和回执，不连接广告平台。
 - `ocean/ocean-connect.exe` 供 Prism 中单独确认的线上操作使用。构建及 `-RunTests` 不会投放广告。
 
 ### 2.3 跑第一条成片
 
 ```powershell
-node.exe cli.mjs demo 0
+node.exe cli.mjs demo 2
 node.exe cli.mjs list
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start.ps1 -Headless
 ```
 
-第一条命令会在当前窗口实际生成视频，模板编号可选 0、1、2。看到“本地收件 3 份”和“实际花费 0 元”后，打开命令输出的 `video.mp4`，或访问 [127.0.0.1:17731](http://127.0.0.1:17731/)。`data/runs/<任务 ID>/` 中还应有 `poster.jpg`、`story.json`、`media.json` 和 `result.json`。
+第一条命令生成 README 中的《珊瑚航线》。把末尾数字换成 `0` 或 `1`，可分别生成《海上补给》和《暮色领航》。看到“本地收件 3 份”后，打开命令输出的 `video.mp4`，或访问 [127.0.0.1:17731](http://127.0.0.1:17731/)。`data/runs/<任务 ID>/` 中还应有 `poster.jpg`、`story.json`、`media.json` 和 `result.json`。
 
 要换成自己的素材，把有权使用、至少 15 秒的 MP4、MOV、MKV 或 WebM 录屏放入根目录下的 `inbox`，刷新页面后选择该文件。录屏模板使用开头 15 秒，分成 3、5、5、2 秒四段，换为合成配乐。成片是 720 × 1280、30 帧/秒的 H.264 视频，含 AAC 音轨。
 
@@ -247,12 +247,12 @@ Test-Path -LiteralPath (Join-Path $env:PRISM_ASR_MODEL 'model.safetensors.index.
 | 检查 | 命令 | 前提及结果 |
 | --- | --- | --- |
 | 源码完整性 | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\restore-vendor.ps1 -CheckOnly` | 已还原四个固定版本，Python 在 PATH 上 |
-| 轻量流水线和广告模拟 | `node.exe --no-warnings --test --test-concurrency=1 tests/pipeline.test.mjs tests/ocean.test.mjs` | 需要已编译的本地 SDK、Python、Node 依赖，生成临时合成录屏 |
+| 成片生成与广告 SDK 校验 | `node.exe --no-warnings --test --test-concurrency=1 tests/pipeline.test.mjs tests/ocean.test.mjs` | 需要已编译的本地 SDK、Python、Node 依赖，生成临时合成录屏 |
 | 全部 Node 测试 | `node.exe --no-warnings --test --test-concurrency=1 tests/*.test.mjs` | 建议在安装 Prism 前端依赖后运行 |
 | 工作台连通性 | `Invoke-RestMethod -Uri 'http://127.0.0.1:17733/api/v1/gameops/runtime'` | Prism 已运行，按已安装的组件查看布尔状态 |
 | 整套工作台 | `.\prism-check.cmd` | 准备好 Redis、网关、Persona、Hermes、推理模型、xurl、Chrome 及测试依赖。会启动服务，创建本地演示、素材记录和测试对话，建议使用全新目录 |
 
-完整验收中的模拟发布、模拟广告和模拟飞书同步仅验证本地协议。外部平台的账号授权、接口权限、预算和真实投放结果需单独核验。不要用真实投放来排查本地安装错误。
+自检用于定位安装和服务问题，不会替你对外发布或启用广告。平台授权、接口权限、预算和线上回执需要在对应的账号或广告管理页单独核对。
 
 ### 常见问题
 

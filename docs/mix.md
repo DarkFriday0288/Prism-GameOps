@@ -43,7 +43,7 @@ const task = await renderViaMptApi({
 console.log(task.taskId, task.videos)
 ```
 
-接口对应 `POST /api/v1/video_materials`、`POST /api/v1/videos`、`GET /api/v1/tasks/{task_id}`。可选 `x-api-key` 由调用方提供。每个任务支持 1 至 5 条视频，每段 1 至 15 秒。独立服务需另行部署，接口适配仅用本机模拟服务器验证过，未调用模型或发布服务。
+接口对应 `POST /api/v1/video_materials`、`POST /api/v1/videos`、`GET /api/v1/tasks/{task_id}`。可选 `x-api-key` 由调用方提供。每个任务支持 1 至 5 条视频，每段 1 至 15 秒。这些接口需要单独部署 MoneyPrinterTurbo。默认剪辑流程直接调用本地拼接函数，无需启动该服务。
 
 ## 验证
 

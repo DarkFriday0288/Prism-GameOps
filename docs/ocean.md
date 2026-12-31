@@ -1,10 +1,18 @@
-# 巨量引擎离线联调
+# 巨量引擎广告组件与本机请求校验
 
 GameOps 调用本机的 `ocean/ocean-local.exe`。程序使用 [巨量引擎官方 Go SDK](https://github.com/oceanengine/ad_open_sdk_go) 的请求构造器、鉴权中间件和响应解析器。构建时通过 `ocean/go.mod` 直接引用 `vendor/ad_open_sdk_go`，不修改第三方代码。
 
-**所有广告 ID、曝光、点击、转化和消耗都是测试数据。** 项目与广告以暂停状态构造，实际花费始终为 0。程序不接收真实令牌，不读取广告账户，不使用代理，不发送外部 HTTP 请求。当前版本只接受 `mode = 'local'`。
+**本机检查不会启动广告。** `ocean-local.exe` 只接受 `mode = 'local'`，在进程内检查请求格式、预算单位、素材摘要和回执关联。它不接收平台令牌，不读取广告账户，也不会发送外部 HTTP 请求。
 
-本页说明独立的 `ocean-local.exe`。Prism 另有使用独立进程的[线上广告管理](../PRISM.md#线上操作)，源码在 [live](../ocean/live)，不会使用模拟回执作为真实广告编号。该功能会向官方服务发送明确确认的请求。
+在 Prism 中使用[线上广告管理](../PRISM.md#线上操作)时，工作台通过独立的 `ocean-connect.exe` 访问巨量引擎。它需要有权限的广告主和已有小游戏项目。平台返回的广告编号用于回查状态、恢复关联、暂停和查询报表。源码见 [ocean/live](../ocean/live)。
+
+| 使用场景 | 运行组件 | 核对位置 |
+| --- | --- | --- |
+| 检查成片与 SDK 请求 | `ocean-local.exe` | 任务目录中的 `ocean/` 与 `result.json` |
+| 上传到已有项目并创建暂停广告 | `ocean-connect.exe` | 游戏投放页的「广告管理」和平台广告编号 |
+| 成片不在本机，需要停投 | `ocean-connect.exe` 或巨量引擎后台 | 从「广告回执」核对项目，暂停后重新查询状态 |
+
+启用广告会使用项目已有的预算和出价，可能产生费用。关闭本机服务不会停止已启用的在线广告。
 
 ## 验证方法
 
@@ -48,13 +56,21 @@ console.log(result.receiptPath);
 
 ## 本机构建
 
-Windows x64 可直接运行已构建程序。源码变化后，在 GameOps 根目录的 PowerShell 中执行以下命令。
+首次安装按 [Windows 安装指南](setup.md) 准备 Go、Node.js 和依赖源码。在仓库根目录执行以下命令。
 
 ```powershell
-.\ocean\build.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\restore-vendor.ps1 -CheckOnly
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\build-local-sdk.ps1 -RunTests
 node --test tests/ocean.test.mjs
 ```
 
-脚本使用 `tools/go/bin/go.exe`，将缓存与临时文件定向到项目内的 `tools/go-cache`、`tools/gopath` 和 `tools/go-work`。编译关闭自动工具链下载、模块代理和遥测。便携 Go 1.27.5 Windows amd64 压缩包来自 [Go 官方下载站](https://go.dev/dl/)，下载后已按官方清单校验 SHA-256，值为 `d32fac0b088b92c35df5c230fd5e8a71f3b68c5196c5c53dd349cbcb989e1847`。
+构建脚本优先使用 `tools/go/bin/go.exe`，再查找 PATH 上的 Go，缓存与临时文件放在 `.cache/sdk/`。只想复查编译和测试时，追加 `-VerifyOnly`，保留工作台现用程序。
 
-生产接入需要单独开发和验证广告主授权、小游戏实例及资质、素材审核、转化跟踪和预算审批。更改环境变量或切换发布账号均无法让这个离线程序开启真实投放。
+## 线上广告的回执处理
+
+1. 在「广告管理」核对已有项目的名称、开关、日预算和广告主。广告上传会按 AI 生成素材标记提交，先核对素材是否适用。
+2. 「上传并创建暂停广告」返回后，查看平台广告编号和当前状态。若创建请求中断，先查平台记录，再在「广告回执」中按编号恢复关联。
+3. 启用前需确认完整广告编号，确认凭证有效期 5 分钟且只能使用一次。报表按单条广告和北京时间的当日范围查询。
+4. 查报表或暂停时可以从历史回执进入。若平台身份或项目不匹配，先核对授权。若成片文件发生变化，恢复原片并通过摘要校验后再考虑启用。
+
+请妥善保管工作区的 `db/ocean-receipts.sqlite`。账号授权、素材审核和平台项目配置由操作者在对应平台核对，详见 [Prism 操作手册](../PRISM.md#巨量引擎小游戏广告)。
